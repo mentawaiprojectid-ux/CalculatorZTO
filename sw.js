@@ -1,5 +1,5 @@
 /* Zero To One — service worker (offline-first, semua file di satu folder) */
-const VERSION = 'zto-v3.2.0';
+const VERSION = 'zto-v3.2.1';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'style.css', 'util.js', 'pricing.js', 'vendors.js', 'sopdata.js', 'store.js', 'notify.js', 'ui.js', 'views.js', 'forms.js', 'extra.js', 'pribadi.js', 'pexport.js', 'export.js', 'app.js',
   'jszip.min.js', 'pdf-lib.min.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon.png', 'badge-96.png',
   'logo-mark-light.png', 'logo-mark-dark.png', 'logo-full-light.png', 'logo-full-dark.png'];

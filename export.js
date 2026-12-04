@@ -219,13 +219,14 @@
 
     /* ---------- Pricelist ---------- */
     if (sec('pricelist')) {
-      const sh = new Sheet('Pricelist', ORANGE); const labels = ['No', 'Produk & Durasi', 'Hari'].concat(hide ? [] : ['Modal']).concat(['Reseller', 'End-User', 'Reseller VIP']).concat(hide ? [] : ['Margin Reseller', 'Margin End-User', 'Margin %']);
-      sh.cols = labels.map((l) => ({ No: 5, 'Produk & Durasi': 44, Hari: 8, Modal: 14, Reseller: 15, 'End-User': 15, 'Reseller VIP': 15, 'Margin Reseller': 16, 'Margin End-User': 16, 'Margin %': 11 }[l])); const n = labels.length;
+      const sh = new Sheet('Pricelist', ORANGE); const labels = ['No', 'Produk & Durasi', 'Hari'].concat(hide ? [] : ['Vendor', 'Modal']).concat(['Reseller', 'End-User', 'Reseller VIP']).concat(hide ? [] : ['Margin Reseller', 'Margin End-User', 'Margin %']);
+      sh.cols = labels.map((l) => ({ No: 5, 'Produk & Durasi': 44, Hari: 8, Vendor: 16, Modal: 14, Reseller: 15, 'End-User': 15, 'Reseller VIP': 15, 'Margin Reseller': 16, 'Margin End-User': 16, 'Margin %': 11 }[l])); const n = labels.length;
       banner(sh, 'Master Pricelist', 'Zero To One   |   Diperbarui ' + d.printed, n, false); head(sh, 6, 1, labels, { centerFirst: true }); sh.rowH[6] = 28; let r = 6, no = 0, last = null; const oc = (l) => labels.indexOf(l) + 1;
       d.pricelist.forEach((p) => {
         if (p.cat !== last) { last = p.cat; r++; sh.fill(r, 1, r, n, st({ bg: PEACH, b: 1, color: 'C2410C' })); sh.set(r, 1, null, st({ bg: PEACH })); sh.set(r, 2, p.cat, st({ bg: PEACH, b: 1, color: 'C2410C', sz: 11.5 })); sh.rowH[r] = 22; }
         r++; no++; const vip = p.vip != null && p.vip !== '' ? Z.num(p.vip) : Z.num(p.reseller), b = { bd: 'b' };
         sh.set(r, 1, no, st(Object.assign({ h: 'center', color: GREY }, b))); sh.set(r, 2, p.name, st(Object.assign({ b: 1 }, b))); sh.set(r, 3, p.days, st(Object.assign({ fmt: 'int', h: 'center' }, b)));
+        if (!hide) sh.set(r, oc('Vendor'), p.vendor || '-', st(Object.assign({ h: 'center' }, b)));
         if (!hide) sh.set(r, oc('Modal'), Z.num(p.modal), st(Object.assign({ fmt: 'rp' }, b)));
         sh.set(r, oc('Reseller'), Z.num(p.reseller), st(Object.assign({ fmt: 'rp' }, b))); sh.set(r, oc('End-User'), Z.num(p.enduser), st(Object.assign({ fmt: 'rp', b: 1, color: 'C2410C' }, b))); sh.set(r, oc('Reseller VIP'), vip, st(Object.assign({ fmt: 'rp' }, b)));
         if (!hide) { const M = colL(oc('Modal')), Rs = colL(oc('Reseller')), E = colL(oc('End-User')); sh.set(r, oc('Margin Reseller'), Z.num(p.reseller) - Z.num(p.modal), st(Object.assign({ fmt: 'rp' }, b)), Rs + r + '-' + M + r); sh.set(r, oc('Margin End-User'), Z.num(p.enduser) - Z.num(p.modal), st(Object.assign({ fmt: 'rp' }, b)), E + r + '-' + M + r); sh.set(r, oc('Margin %'), Z.num(p.reseller) ? (Z.num(p.reseller) - Z.num(p.modal)) / Z.num(p.reseller) : 0, st(Object.assign({ fmt: 'pct', h: 'center' }, b)), 'IF(' + Rs + r + '=0,0,(' + Rs + r + '-' + M + r + ')/' + Rs + r + ')'); }
@@ -373,7 +374,7 @@
     /* ---- Pricelist ---- */
     if (sec('pricelist')) {
       newPage(false); title('Master Pricelist' + (hide ? ' (harga jual)' : ''));
-      const cols = [{ label: 'Kategori', w: 130, key: 'cat' }, { label: 'Produk & Durasi', w: 220, key: 'name', bold: 1 }, { label: 'Hari', w: 34, align: 'center', key: 'days' }].concat(hide ? [] : [{ label: 'Modal', w: 66, align: 'right', fn: (r) => rpP(r.modal) }]).concat([{ label: 'Reseller', w: 68, align: 'right', fn: (r) => rpP(r.reseller) }, { label: 'End-User', w: 68, align: 'right', fn: (r) => rpP(r.enduser), bold: 1, color: () => rgb(0.76, 0.25, 0.05) }, { label: 'VIP', w: 68, align: 'right', fn: (r) => rpP(r.vip != null && r.vip !== '' ? r.vip : r.reseller) }]).concat(hide ? [] : [{ label: 'Margin Reseller', w: 78, align: 'right', fn: (r) => rpP(Z.num(r.reseller) - Z.num(r.modal)) }]);
+      const cols = [{ label: 'Kategori', w: hide ? 130 : 110, key: 'cat' }, { label: 'Produk & Durasi', w: hide ? 220 : 170, key: 'name', bold: 1 }, { label: 'Hari', w: hide ? 34 : 30, align: 'center', key: 'days' }].concat(hide ? [] : [{ label: 'Vendor', w: 76, key: 'vendor', fn: (r) => r.vendor || '-' }, { label: 'Modal', w: 66, align: 'right', fn: (r) => rpP(r.modal) }]).concat([{ label: 'Reseller', w: 68, align: 'right', fn: (r) => rpP(r.reseller) }, { label: 'End-User', w: 68, align: 'right', fn: (r) => rpP(r.enduser), bold: 1, color: () => rgb(0.76, 0.25, 0.05) }, { label: 'VIP', w: 68, align: 'right', fn: (r) => rpP(r.vip != null && r.vip !== '' ? r.vip : r.reseller) }]).concat(hide ? [] : [{ label: 'Margin Reseller', w: 78, align: 'right', fn: (r) => rpP(Z.num(r.reseller) - Z.num(r.modal)) }]);
       table(cols, d.pricelist, { empty: 'Pricelist masih kosong.', rh: 17.5 });
     }
 
