@@ -1,0 +1,23 @@
+{
+  "name": "Zero To One — Dashboard Bisnis",
+  "short_name": "Zero To One",
+  "description": "Pricelist, jurnal pembelian, garansi, dan laporan keuangan Zero To One.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F2EE",
+  "theme_color": "#F97316",
+  "lang": "id",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Jurnal", "url": "/#/jurnal", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Pricelist", "url": "/#/pricelist", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}

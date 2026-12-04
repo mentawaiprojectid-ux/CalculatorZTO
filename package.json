@@ -1,0 +1,6 @@
+{
+  "name": "zero-to-one-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dashboard bisnis Zero To One (PWA statis, tanpa build)."
+}
