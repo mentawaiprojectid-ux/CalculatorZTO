@@ -8,8 +8,8 @@
   /* ---------- JURNAL ---------- */
   F.journal = function (id, preset) {
     const editing = id ? Z.state.journal.find((x) => x.id === id) : null;
-    const j = Object.assign({ date: Z.todayISO(), name: '', phone: '', type: 'User Biasa', email: '', product: '', supplier: Z.state.settings.supplierDefault || '', days: 0, modal: '', price: '', paid: '', expiry: '', note: '', method: '', viaSaldo: false, resellerId: '' }, editing || {}, preset || {});
-    const dirty = { modal: !!editing, price: !!editing, paid: !!editing, expiry: !!editing && !!j.expiry };
+    const j = Object.assign({ date: Z.todayISO(), name: '', phone: '', type: 'User Biasa', email: '', product: '', supplier: Z.state.settings.supplierDefault || '', days: 0, garansi: '', modal: '', price: '', paid: '', expiry: '', note: '', method: '', viaSaldo: false, resellerId: '' }, editing || {}, preset || {});
+    const dirty = { gar: !!editing, modal: !!editing, price: !!editing, paid: !!editing, expiry: !!editing && !!j.expiry };
     const groups = Z.categoriesOfPricelist();
     const supp = Array.from(new Set(Z.state.journal.map((x) => x.supplier).concat(Z.state.settings.supplierDefault).filter(Boolean)));
     const prodOpts = '<option value="">— pilih produk —</option>' + groups.map((g) => '<optgroup label="' + esc(g) + '">' + Z.state.pricelist.filter((p) => p.cat === g).map((p) => '<option value="' + esc(p.name) + '"' + (p.name === j.product ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</optgroup>').join('') +
@@ -22,6 +22,7 @@
       '<div class="field"><label for="f-prod">Produk *</label><select class="inp" id="f-prod" required>' + prodOpts + '</select>' + (Z.state.pricelist.length ? '' : '<span class="hint">Pricelist masih kosong — tambah produk dulu di menu Pricelist.</span>') + '</div>' +
       '<div class="grid2"><div class="field"><label for="f-date">Tanggal beli</label><input class="inp" id="f-date" type="date" required value="' + esc(j.date) + '"></div>' +
       '<div class="field"><label for="f-exp">Tanggal expired</label><input class="inp" id="f-exp" type="date" value="' + esc(j.expiry) + '"><span class="hint">Otomatis = tanggal beli + durasi produk. Boleh diubah.</span></div></div>' +
+      '<div class="field"><label for="f-gar">Garansi (hari)</label><input class="inp" id="f-gar" type="number" inputmode="numeric" min="0" step="1" value="' + esc(j.garansi) + '" placeholder="kosong = sama dengan durasi paket"><span class="hint" id="f-gar-h"></span></div>' +
       '<div class="grid3"><div class="field"><label for="f-modal">Harga modal</label><input class="inp" id="f-modal" type="number" inputmode="numeric" min="0" step="100" value="' + esc(j.modal) + '"></div>' +
       '<div class="field"><label for="f-price">Harga jual</label><input class="inp" id="f-price" type="number" inputmode="numeric" min="0" step="100" value="' + esc(j.price) + '"></div>' +
       '<div class="field"><label for="f-paid">Dibayar</label><input class="inp" id="f-paid" type="number" inputmode="numeric" min="0" step="100" value="' + esc(j.paid) + '"></div></div>' +
@@ -37,7 +38,8 @@
         const $ = (i) => Z.$('#' + i, sh);
         const calc = () => {
           const price = Z.num($('f-price').value), modal = Z.num($('f-modal').value), paid = $('f-paid').value === '' ? 0 : Z.num($('f-paid').value);
-          const rowv = Z.jr({ date: $('f-date').value, expiry: $('f-exp').value, price, modal, paid: $('f-paid').value });
+          const rowv = Z.jr({ date: $('f-date').value, expiry: $('f-exp').value, garansi: $('f-gar').value, price, modal, paid: $('f-paid').value });
+          $('f-gar-h').textContent = $('f-gar').value === '' ? 'Kosong = Full Garansi (sama dengan durasi paket).' : Z.num($('f-gar').value) === 0 ? 'Tanpa garansi.' : 'Tanggung jawabmu sampai ' + Z.dateShort(rowv.garExpiry) + '. Setelah itu kamu lepas tanggung jawab.';
           $('calc').innerHTML = '<div class="cc"><small>Laba</small>' + rp(price - modal) + '</div><div class="cc"><small>Donasi</small>' + rp($('f-paid').value === '' ? 0 : Math.max(0, paid - price)) + '</div><div class="cc"><small>Status</small>' + (rowv.status ? rowv.status + ' · ' + (rowv.sisa < 0 ? 'lewat ' + Math.abs(rowv.sisa) : rowv.sisa) + ' hr' : '–') + '</div>';
           const ph = Z.waNumber($('f-phone').value); $('f-phone-h').textContent = ph ? 'WhatsApp: +' + ph : '';
           const rs = Z.findReseller($('f-name').value), isV = $('f-type').value === 'Reseller VIP' && rs && rs.tier === 'Reseller VIP';
@@ -51,11 +53,12 @@
           const prod = Z.productByName($('f-prod').value);
           if (prod) {
             const price = Z.priceFor(prod, $('f-type').value);
-            if (!dirty.modal || changedProduct === 'prod') { if (changedProduct === 'prod') { dirty.modal = false; dirty.price = false; dirty.expiry = false; } }
+            if (!dirty.modal || changedProduct === 'prod') { if (changedProduct === 'prod') { dirty.modal = false; dirty.price = false; dirty.expiry = false; dirty.gar = false; } }
             if (!dirty.modal) $('f-modal').value = prod.modal;
             if (!dirty.price) { const prev = $('f-price').value; $('f-price').value = price; if (!dirty.paid || $('f-paid').value === '' || Z.num($('f-paid').value) === Z.num(prev)) { $('f-paid').value = price; dirty.paid = false; } }
             if (!dirty.expiry && $('f-date').value) $('f-exp').value = Z.addDays($('f-date').value, prod.days);
             if (changedProduct === 'prod' && prod.vendor && $('f-supp')) $('f-supp').value = prod.vendor;
+            if (!dirty.gar) $('f-gar').value = Z.garansiDefault(prod.name, prod.days);
             sh._days = prod.days;
           }
           calc();
@@ -67,6 +70,7 @@
         $('f-price').addEventListener('input', () => { dirty.price = true; const p = $('f-paid'); if (!dirty.paid) p.value = $('f-price').value; calc(); });
         $('f-paid').addEventListener('input', () => { dirty.paid = true; calc(); });
         $('f-exp').addEventListener('input', () => { dirty.expiry = true; calc(); });
+        $('f-gar').addEventListener('input', () => { dirty.gar = true; calc(); });
         $('f-phone').addEventListener('input', calc); $('f-vs').addEventListener('change', calc); $('f-type').addEventListener('change', calc);
         $('f-name').addEventListener('input', calc);
         $('f-name').addEventListener('change', () => { const rs = Z.findReseller($('f-name').value); if (rs && !editing) { if (!$('f-phone').value) $('f-phone').value = rs.phone; $('f-type').value = rs.tier; dirty.price = false; auto(); } });
@@ -75,7 +79,7 @@
         Z.$('#jf', sh).addEventListener('submit', (e) => {
           e.preventDefault();
           const prod = Z.productByName($('f-prod').value);
-          const vs = $('f-vs').checked, rec = { id: editing ? editing.id : Z.uid(), ts: editing ? editing.ts : Date.now(), method: $('f-method').value, viaSaldo: vs, date: $('f-date').value, name: Z.normName($('f-name').value), phone: $('f-phone').value.trim(), type: $('f-type').value, email: $('f-email').value.trim().toLowerCase(), product: $('f-prod').value, supplier: $('f-supp').value.trim(), days: prod ? prod.days : (editing ? editing.days : 0), modal: Z.num($('f-modal').value), price: Z.num($('f-price').value), paid: $('f-paid').value === '' ? 0 : Z.num($('f-paid').value), expiry: $('f-exp').value, note: $('f-note').value.trim() };
+          const vs = $('f-vs').checked, rec = { id: editing ? editing.id : Z.uid(), ts: editing ? editing.ts : Date.now(), method: $('f-method').value, viaSaldo: vs, date: $('f-date').value, name: Z.normName($('f-name').value), phone: $('f-phone').value.trim(), type: $('f-type').value, email: $('f-email').value.trim().toLowerCase(), product: $('f-prod').value, supplier: $('f-supp').value.trim(), days: prod ? prod.days : (editing ? editing.days : 0), modal: Z.num($('f-modal').value), price: Z.num($('f-price').value), paid: $('f-paid').value === '' ? 0 : Z.num($('f-paid').value), expiry: $('f-exp').value, garansi: $('f-gar').value === '' ? '' : Math.max(0, Math.round(Z.num($('f-gar').value))), note: $('f-note').value.trim() };
           if (!rec.name || !rec.product || !rec.date) { Z.toast('Nama, produk, dan tanggal wajib diisi', 'warn'); return; }
           if (!rec.expiry && rec.days) rec.expiry = Z.addDays(rec.date, rec.days);
           let rs = Z.findReseller(rec.name);

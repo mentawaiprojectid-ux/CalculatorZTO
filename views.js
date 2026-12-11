@@ -56,7 +56,7 @@
     }
     // KPI
     html += '<div class="grid kpis">' +
-      kpi('wallet', 'Saldo Kas', rp(o.saldo), o.titipan > 0 ? '<span>Termasuk titipan VIP ' + rp(o.titipan) + '</span>' : '<span>Semua waktu</span>', 'hero') +
+      kpi('wallet', 'Saldo Kas', rp(o.saldo), '<span>Bisa ditarik bulan ini ' + rp(Z.kolam(key).bisa) + '</span>' + (o.titipan > 0 ? '<span>Termasuk titipan VIP ' + rp(o.titipan) + '</span>' : ''), 'hero') +
       kpi('trend', 'Omzet ' + Z.MON3[+key.slice(5) - 1], rp(cur.omzet), delta(cur.omzet, prev.omzet) + '<span>vs bulan lalu</span>') +
       kpi('star', 'Laba Bersih ' + Z.MON3[+key.slice(5) - 1], rp(cur.laba), delta(cur.laba, prev.laba) + '<span>vs bulan lalu</span>') +
       kpi('shield', 'Garansi Aktif', String(o.status.Aktif + o.status['Segera Habis']), '<span>' + o.status['Segera Habis'] + ' segera habis · ' + o.status.Expired + ' expired</span>') + '</div>';
@@ -142,7 +142,7 @@
         '<div class="c-phone">' + (r.phone ? '<span class="ph">' + icon('phone') + esc(Z.phoneShow(r.phone)) + '</span>' : '<button class="ph none" data-act="j-edit" data-id="' + r.id + '">+ nomor HP</button>') + '</div>' +
         '<div class="c-prod">' + esc(r.product) + '<small>' + esc(r.type) + (r.supplier ? ' · ' + esc(r.supplier) : '') + ' · ' + Z.dateMed(r.date) + '</small></div>' +
         '<div class="c-price"><b>' + rp(r.price) + '</b><small>' + (r.viaSaldo ? 'dipotong saldo VIP' : 'dibayar ' + rp(r.paid)) + (r.donasi ? ' · donasi ' + rp(r.donasi) : '') + '</small>' + (r.kurang ? '<small class="neg">kurang ' + rp(r.kurang) + '</small>' : '') + '<span class="tags">' + payTag(r) + '</span></div>' +
-        '<div class="c-exp ' + (warn ? 'warn' : '') + '"><b>' + Z.dateMed(r.expiry) + '</b><small>' + (r.sisa == null ? '' : r.sisa < 0 ? Math.abs(r.sisa) + ' hari lalu' : r.sisa === 0 ? 'berakhir hari ini' : r.sisa + ' hari lagi') + rm + '</small></div>' +
+        '<div class="c-exp ' + (warn ? 'warn' : '') + '"><b>' + Z.dateMed(r.expiry) + '</b><small>' + (r.sisa == null ? '' : r.sisa < 0 ? Math.abs(r.sisa) + ' hari lalu' : r.sisa === 0 ? 'berakhir hari ini' : r.sisa + ' hari lagi') + rm + '</small>' + (r.garansi !== '' && r.garExpiry !== r.expiry ? '<small>' + (r.garansi === 0 ? 'Tanpa garansi' : 'Garansi s/d ' + Z.dateShort(r.garExpiry) + (r.garSisa > 0 ? ' (' + r.garSisa + ' hr)' : ' · selesai')) + '</small>' : '') + '</div>' +
         '<div class="c-status">' + badge(r.status) + '</div>' +
         '<div class="c-act row-actions"><button class="ibtn" data-act="claim-new" data-id="' + r.id + '" title="Klaim garansi" aria-label="Klaim garansi">' + icon('shield') + '</button><button class="ibtn" data-act="j-renew" data-id="' + r.id + '" title="Perpanjang" aria-label="Perpanjang">' + icon('repeat') + '</button><button class="ibtn" data-act="j-edit" data-id="' + r.id + '" title="Ubah" aria-label="Ubah">' + icon('edit') + '</button><button class="ibtn danger" data-act="j-del" data-id="' + r.id + '" title="Hapus" aria-label="Hapus">' + icon('trash') + '</button></div></div>';
     });
@@ -224,6 +224,11 @@
     const o = Z.overall(), key = Z.ui.month, prevKey = Z.addMonths(key, -1), cur = Z.monthAgg(key, o.rows, o.exps), prev = Z.monthAgg(prevKey, o.rows, o.exps), tab = Z.ui.fTab;
     let html = '<div class="tab-row"><div class="seg"><button data-act="ftab" data-v="ringkas" class="' + (tab === 'ringkas' ? 'on' : '') + '">Saldo & Laba</button><button data-act="ftab" data-v="bulanan" class="' + (tab === 'bulanan' ? 'on' : '') + '">Rekap Bulanan</button><button data-act="ftab" data-v="pengeluaran" class="' + (tab === 'pengeluaran' ? 'on' : '') + '">Pengeluaran</button></div></div>';
     if (tab === 'ringkas') {
+      const kl = Z.kolam(key);
+      html += '<section class="glass card" style="margin-bottom:16px"><div class="card-head"><h3><span class="hic">' + icon('wallet') + '</span>Pembagian Dana · ' + Z.monthLabel(key) + '</h3></div><div class="kv">' +
+        kv('Modal awal bulan (saldo akhir bulan lalu)', rp(kl.modalAwalBulan), 'sub') + kv('Laba bersih bulan ini', rp(kl.laba)) + kv('Cadangan (' + kl.pct + '% dari laba)', '− ' + rp(kl.cad), 'sub') + kv('Sudah diambil pribadi (Prive)', '− ' + rp(kl.prive), 'sub') +
+        kv('Modal berputar (dipakai belanja stok)', rp(kl.modal)) + kv('Cadangan ditahan', rp(kl.cadR)) + kv('BISA DITARIK SEKARANG', rp(kl.bisa), 'big') +
+        (kl.titip ? kv('Titipan saldo VIP (bukan milikmu)', rp(kl.titip), 'sub') : '') + '</div><div class="hint" style="margin-top:10px">Modal = uang yang kamu putar (laba bulan-bulan lalu). Hanya laba bulan ini yang boleh ditarik, dikurangi cadangan dan Prive yang sudah diambil. Catat penarikan sebagai Pengeluaran tipe <b>Prive</b>.</div></section>';
       html += '<div class="grid kpis"><section class="glass kpi hero"><div class="k-top"><div class="k-ic">' + icon('wallet') + '</div><div class="k-lbl">Saldo Kas Sekarang</div></div><div class="k-val">' + rp(o.saldo) + '</div><div class="k-sub">Modal awal + uang masuk − pengeluaran</div></section>' +
         kpi('trend', 'Total Uang Masuk', rp(o.masuk), '<span>Order ' + rp(o.bayarOrder) + (o.topup ? ' · top up ' + rp(o.topup) : '') + '</span>') + kpi('download', 'Total Pengeluaran', rp(o.keluar), '<span>Stok ' + rpDash(o.stok) + ' · Ops ' + rpDash(o.opex) + '</span>') + kpi('star', 'Laba Bersih', rp(o.labaBersih), '<span>Margin ' + Z.pct(o.margin) + '</span>') + '</div>';
       html += '<div class="grid row-2b"><section class="glass card"><div class="card-head"><h3><span class="hic">' + icon('wallet') + '</span>Saldo Kas & Laba (keseluruhan)</h3></div><div class="kv">' +
@@ -263,6 +268,7 @@
       '<div class="field"><label>Tema</label><div class="seg" id="theme-seg">' + [['auto', 'Otomatis'], ['light', 'Terang'], ['dark', 'Gelap']].map(([v, l]) => '<button data-act="theme-set" data-v="' + v + '" class="' + (st.theme === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>' +
       '<div class="grid2"><div class="field"><label>Modal awal (saldo kas awal)</label><input class="inp" type="number" inputmode="numeric" min="0" step="1000" data-bind="settings.modalAwal" value="' + st.modalAwal + '"></div>' +
       '<div class="field"><label>“Segera habis” jika sisa ≤ (hari)</label><input class="inp" type="number" inputmode="numeric" min="1" max="30" data-bind="settings.warnDays" value="' + st.warnDays + '"></div></div>' +
+      '<div class="field"><label>Cadangan dari laba bulanan (%)</label><input class="inp" type="number" inputmode="numeric" min="0" max="100" step="1" data-bind="settings.cadanganPct" value="' + st.cadanganPct + '"><span class="hint">Bagian laba yang ditahan dan tidak boleh ditarik (saran 20%).</span></div>' +
       '<div class="field"><label>Supplier utama (default di jurnal)</label><input class="inp" data-bind="settings.supplierDefault" value="' + esc(st.supplierDefault) + '" placeholder="mis. Reborn Store"></div></div></section>';
 
     const np = Z.notify.permission(), pay = st.pay;

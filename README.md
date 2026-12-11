@@ -31,3 +31,8 @@ Gunakan alamat Vercel yang SAMA dengan versi lama agar data lama otomatis terbac
 - **Atur > Arsip & hemat memori**: unduh ZIP lalu bersihkan foto/transaksi lama (saldo dijaga sama).
 - **Cadangan lengkap + foto (.zip)** di Pengaturan data; pulihkan lewat Impor (.zip).
 - Foto hanya ada di perangkat ini: rutin buat cadangan ZIP.
+
+## v3.3.0 — Garansi terpisah & pembagian dana
+- Jurnal: kolom **Garansi (hari)** terpisah dari durasi paket. Kosong = Full Garansi (sama dengan durasi). Terisi otomatis dari nama produk (FulGar, "Garansi 25 Hari", "Gar 45H", NoGar = 0). Pengingat perpanjangan tetap mengikuti durasi paket; tanggung jawabmu berakhir di tanggal garansi.
+- Tutup Buku hanya membersihkan order yang durasi DAN garansinya sudah lewat. Order tahunan/garansi aktif tetap aman, saldo dicek sama sebelum dan sesudah. Jangan hapus order manual (saldo dihitung dari jurnal).
+- Keuangan → Saldo & Laba: kartu **Pembagian Dana** (modal berputar, cadangan, bisa ditarik). Persen cadangan di Pengaturan (awal 20%). Catat penarikan pribadi sebagai Pengeluaran tipe Prive.

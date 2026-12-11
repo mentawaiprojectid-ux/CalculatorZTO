@@ -35,7 +35,7 @@
   ];
   const DEFAULTS = () => ({
     v: STATE_V, started: false,
-    settings: { theme: 'auto', modalAwal: 0, warnDays: 3, supplierDefault: '', waApp: 'business', notify: false, lastBackupAt: '', lastClosed: '', pay: { bank: '', rekening: '', atasNama: '', linkApp: '', linkGrup: '' }, pricing: Z.DEFAULT_PRICING() },
+    settings: { theme: 'auto', modalAwal: 0, cadanganPct: 20, warnDays: 3, supplierDefault: '', waApp: 'business', notify: false, lastBackupAt: '', lastClosed: '', pay: { bank: '', rekening: '', atasNama: '', linkApp: '', linkGrup: '' }, pricing: Z.DEFAULT_PRICING() },
     pricelist: [], journal: [], expenses: [], resellers: [], ledger: [], claims: [], books: Z.newBook ? [Z.newBook('Pribadi')] : [],
     categories: DEFAULT_CATS(), template: Z.DEFAULT_TEMPLATE, tpls: {}, recs: DEFAULT_RECS()
   });
@@ -188,6 +188,15 @@
   /* =========================================================
    *  JURNAL: baris turunan
    * ========================================================= */
+  // Garansi (hari) dibaca dari nama produk: FulGar/Full Garansi = sama dengan durasi; "Gar 25H" = 25 hari; NoGar/Tanpa Garansi = 0. '' = tidak diketahui (dianggap sama dengan durasi).
+  Z.garansiDefault = function (name, days) {
+    const s = String(name || '').toLowerCase();
+    if (/no ?gar|tanpa garansi|non ?garansi/.test(s)) return 0;
+    let m = s.match(/\bgar(?:ansi)?\s*(\d+)\s*(?:h|hr|hari)\b/); if (m) return Z.num(m[1]);
+    m = s.match(/\bgar(?:ansi)?\s*(\d+)\s*(?:b|bln|bulan)\b/); if (m) return Z.num(m[1]) * 30;
+    if (/ful+ ?gar|full ?garansi|garansi sesuai|sesuai (?:durasi|paket)/.test(s)) return Z.num(days) || '';
+    return '';
+  };
   Z.jr = function (j) {
     const today = Z.todayISO();
     const expiry = j.expiry || (j.date && j.days ? Z.addDays(j.date, j.days) : '');
@@ -196,7 +205,10 @@
     let status = ''; if (sisa !== null) status = sisa <= 0 ? 'Expired' : sisa <= warn ? 'Segera Habis' : 'Aktif';
     const price = Z.num(j.price), modal = Z.num(j.modal), viaSaldo = !!j.viaSaldo, paid = viaSaldo ? price : Z.num(j.paid);
     const donasi = viaSaldo ? 0 : Math.max(0, paid - price);
-    return Object.assign({}, j, { expiry, sisa, status, price, modal, paid, viaSaldo, donasi, kurang: viaSaldo ? 0 : Math.max(0, price - paid), laba: price - modal });
+    const hasG = j.garansi !== '' && j.garansi != null && isFinite(Number(j.garansi)), garansi = hasG ? Math.max(0, Math.round(Number(j.garansi))) : '';
+    const garExpiry = hasG && j.date ? (garansi > 0 ? Z.addDays(j.date, garansi) : j.date) : expiry;
+    const garSisa = garExpiry ? Z.diffDays(garExpiry, today) : null;
+    return Object.assign({}, j, { expiry, sisa, status, garansi, garExpiry, garSisa, price, modal, paid, viaSaldo, donasi, kurang: viaSaldo ? 0 : Math.max(0, price - paid), laba: price - modal });
   };
   Z.journalRows = () => Z.state.journal.map(Z.jr);
   Z.normName = (s) => String(s || '').replace(/\s+/g, ' ').trim();
@@ -291,6 +303,14 @@
     const upto = Z.aggregate((d) => !!d && d < endDay, rows, exps);
     a.key = key; a.saldo = Z.num(Z.state.settings.modalAwal) + upto.masuk - upto.keluar; return a;
   };
+  // Pembagian dana bulan terpilih: modal berputar (dari laba bulan lalu), cadangan, dan yang boleh ditarik.
+  Z.kolam = function (key) {
+    key = key || Z.ui.month; const a = Z.monthAgg(key), pm = Z.monthAgg(Z.addMonths(key, -1)), pct = Math.min(100, Math.max(0, Z.num(Z.state.settings.cadanganPct)));
+    const titip = Z.titipanVip(), free = Math.max(0, a.saldo - titip), laba = a.labaBersih, prive = a.prive;
+    const cad = Math.max(0, laba) * pct / 100, cap = Math.max(0, laba - cad - prive);
+    const bisa = Math.min(cap, free), cadR = Math.min(cad, Math.max(0, free - bisa)), modal = Math.max(0, free - bisa - cadR);
+    return { key, pct, modalAwalBulan: pm.saldo, laba, prive, cad, cadR, bisa, modal, saldo: a.saldo, titip, free };
+  };
   Z.titipanVip = () => S(Z.state.resellers, (r) => Z.saldoOf(r));
   Z.overall = function () {
     const rows = Z.journalRows(), exps = Z.expRows(), a = Z.aggregate(() => true, rows, exps);
@@ -310,7 +330,7 @@
    * ========================================================= */
   Z.closeBooksPlan = function (monthKey) {
     const rows = Z.journalRows(), exps = Z.expRows(), keepActive = [];
-    const rmJ = rows.filter((r) => { if (!r.date || Z.monthKey(r.date) > monthKey) return false; if (r.sisa !== null && r.sisa > 0) { keepActive.push(r.id); return false; } return true; });
+    const rmJ = rows.filter((r) => { if (!r.date || Z.monthKey(r.date) > monthKey) return false; if ((r.sisa !== null && r.sisa > 0) || (r.garSisa != null && r.garSisa > 0)) { keepActive.push(r.id); return false; } return true; });
     const rmE = exps.filter((e) => e.date && Z.monthKey(e.date) <= monthKey);
     const rmL = Z.state.ledger.filter((e) => e.date && Z.monthKey(e.date) <= monthKey);
     const delta = S(rmJ.filter((r) => !r.viaSaldo), (r) => r.paid) + S(rmL.filter((e) => e.type !== 'tarik'), (e) => Z.num(e.amount)) - S(rmL.filter((e) => e.type === 'tarik'), (e) => Z.num(e.amount)) - S(rmE, (e) => e.amount);
