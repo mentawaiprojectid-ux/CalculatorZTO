@@ -102,6 +102,7 @@
     a.evalDue.forEach((r) => items.push(['shield', '<b>' + esc(r.name) + '</b> 2 bulan tidak capai target — konfirmasi turun ke Biasa', 'reseller']));
     if (a.claimsOpen.length) items.push(['shield', '<b>' + a.claimsOpen.length + ' klaim garansi</b> belum selesai', 'claims']);
     if (a.kurang.length) items.push(['info', '<b>' + a.kurang.length + ' pembelian</b> kurang bayar (' + rp(a.kurang.reduce((s, r) => s + r.kurang, 0)) + ')', 'kurang']);
+    if (Z.sync && Z.sync.todo().length) items.push(['wallet', '<b>' + Z.sync.todo().length + ' pesanan toko</b> selesai belum dicatat di jurnal', 'shop']);
     if (bd >= 7) items.push(['save', bd === 99 ? '<b>Belum pernah backup.</b> Unduh cadangan data sekarang' : '<b>Backup terakhir ' + bd + ' hari lalu.</b> Unduh cadangan baru', 'backup']);
     if (td >= Z.addDays(lastDay, -2) || Z.num(td.slice(8)) <= 3) { const prevKey = Z.addMonths(Z.monthKey(td), Z.num(td.slice(8)) <= 3 ? -1 : 0); if (Z.state.settings.lastClosed < prevKey && Z.state.journal.length) items.push(['book', '<b>Akhir bulan:</b> Tutup Buku ' + Z.monthLabel(prevKey) + ' (arsip + bersihkan memori)', 'close']); }
     if (Z.notify.supported() && !Z.state.settings.notify && Z.state.journal.length) items.push(['bell', 'Aktifkan <b>notifikasi HP</b> untuk akun hampir expired', 'notif']);
@@ -278,6 +279,7 @@
       '<span class="hint" id="notif-st">' + (np === 'unsupported' ? 'Browser ini tidak mendukung notifikasi.' : np === 'denied' ? 'Izin notifikasi diblokir di pengaturan HP/browser.' : st.notify && np === 'granted' ? 'Aktif. Muncul di bar notifikasi saat app dibuka atau dicek di latar belakang.' : 'Belum aktif.') + '</span></div>' +
       '<div class="callout">' + icon('info') + '<div>Android bisa menunda pengecekan di latar belakang saat app lama tidak dibuka. Untuk alarm yang <b>pasti berbunyi</b>, unduh <b>Kalender alarm (.ics)</b> lalu buka dengan Google Calendar — alarm muncul H-3 jam 09.00 dan di hari expired.</div></div></div></section>';
 
+    html += Z.syncPanel();
     html += '<section class="glass card"><div class="card-head"><h3><span class="hic">' + icon('save') + '</span>Data & Keamanan</h3></div><div class="form"><div class="callout">' + icon('info') + '<div>Data tersimpan <b>di perangkat ini saja</b>, disalin otomatis (harian + sebelum tindakan besar) dan dicerminkan ke penyimpanan kedua. Tetap rutin <b>Cadangkan</b>.</div></div>' +
       '<div class="hint" id="store-info">Memeriksa penyimpanan…</div><div class="hint">Cadangan terakhir: <b>' + (st.lastBackupAt ? Z.dateMed(st.lastBackupAt) : 'belum pernah') + '</b> · ' + S.pricelist.length + ' produk · ' + S.journal.length + ' pembelian · ' + S.expenses.length + ' pengeluaran · ' + S.resellers.length + ' reseller.</div>' +
       '<div class="row"><button class="btn dark" data-act="backup">' + icon('download') + 'Cadangkan (.json)</button><button class="btn" data-act="import-pick">' + icon('upload') + 'Pulihkan / Impor (.json / .zip)</button></div><div class="row"><button class="btn" data-act="backup-full">' + icon('save') + 'Cadangan lengkap + foto (.zip)</button></div>' +

@@ -97,13 +97,13 @@
     'notif-off': () => { Z.notify.disable(); V.render(); },
     'notif-test': async () => { Z.toast((await Z.notify.test()) ? 'Notifikasi tes dikirim' : 'Izin belum diberikan', 'ok'); },
     ics: () => { Z.download(new Blob([Z.buildICS()], { type: 'text/calendar' }), 'ZeroToOne-Expired.ics'); Z.toast('Buka file ini dengan Google Calendar'); },
-    attn: (b) => { const g = b.dataset.go; if (g === 'reseller') location.hash = '#/reseller'; else if (g === 'claims') { Z.ui.jtab = 'klaim'; location.hash = '#/jurnal'; V.render(); } else if (g === 'kurang') { Z.ui.jtab = 'beli'; Z.ui.jfilter = 'kurang'; location.hash = '#/jurnal'; V.render(); } else if (g === 'backup') { Z.exportBackup(); Z.toast('Cadangan diunduh'); V.render(); } else if (g === 'close') Z.forms.closeBooks(); else if (g === 'notif') location.hash = '#/pengaturan'; },
+    attn: (b) => { const g = b.dataset.go; if (g === 'reseller') location.hash = '#/reseller'; else if (g === 'claims') { Z.ui.jtab = 'klaim'; location.hash = '#/jurnal'; V.render(); } else if (g === 'kurang') { Z.ui.jtab = 'beli'; Z.ui.jfilter = 'kurang'; location.hash = '#/jurnal'; V.render(); } else if (g === 'shop') location.hash = '#/pengaturan'; else if (g === 'backup') { Z.exportBackup(); Z.toast('Cadangan diunduh'); V.render(); } else if (g === 'close') Z.forms.closeBooks(); else if (g === 'notif') location.hash = '#/pengaturan'; },
     install: async () => { const e = window.__installPrompt; if (!e) return; e.prompt(); await e.userChoice; window.__installPrompt = null; V.render(); }
   });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b || b.dataset.act === 'scrim') return;
     if (b.dataset.act === 'toggle-cost') return;
-    const fn = A[b.dataset.act]; if (fn) { if (b.tagName === 'A' && b.dataset.act === 'close-sheet') { Z.closeSheet(true); return; } e.preventDefault(); fn(b); }
+    const fn = A[b.dataset.act] || Z.syncActs[b.dataset.act]; if (fn) { if (b.tagName === 'A' && b.dataset.act === 'close-sheet') { Z.closeSheet(true); return; } e.preventDefault(); fn(b); }
   });
 
   /* ---------- input ---------- */

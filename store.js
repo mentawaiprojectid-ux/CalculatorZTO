@@ -56,6 +56,7 @@
     if (!st.categories.length) st.categories = DEFAULT_CATS();
     if (!st.template) st.template = Z.DEFAULT_TEMPLATE;
     if (!st.tpls || typeof st.tpls !== 'object') st.tpls = {};
+    st.shop = Object.assign({ orders: [], lastPull: 0, ignored: [] }, st.shop && typeof st.shop === 'object' ? st.shop : {});
     const P = st.settings.pricing;
     st.pricelist.forEach((p) => {
       if (!p.id) p.id = Z.uid();

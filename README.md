@@ -36,3 +36,8 @@ Gunakan alamat Vercel yang SAMA dengan versi lama agar data lama otomatis terbac
 - Jurnal: kolom **Garansi (hari)** terpisah dari durasi paket. Kosong = Full Garansi (sama dengan durasi). Terisi otomatis dari nama produk (FulGar, "Garansi 25 Hari", "Gar 45H", NoGar = 0). Pengingat perpanjangan tetap mengikuti durasi paket; tanggung jawabmu berakhir di tanggal garansi.
 - Tutup Buku hanya membersihkan order yang durasi DAN garansinya sudah lewat. Order tahunan/garansi aktif tetap aman, saldo dicek sama sebelum dan sesudah. Jangan hapus order manual (saldo dihitung dari jurnal).
 - Keuangan → Saldo & Laba: kartu **Pembagian Dana** (modal berputar, cadangan, bisa ditarik). Persen cadangan di Pengaturan (awal 20%). Catat penarikan pribadi sebagai Pengeluaran tipe Prive.
+
+## v3.4.0 — Sambungan Toko
+- Pengaturan → **Sambungan Toko**: isi alamat toko dan kunci sinkron (SYNC_KEY dari Vercel toko), lalu **Kirim produk ke toko** (ada pratinjau perubahan sebelum diterapkan), **Ambil pesanan toko**, dan catat pesanan selesai ke Jurnal dengan satu tombol.
+- Yang dikirim ke toko hanya nama, jenis, vendor, durasi, dan harga jual. Modal, saldo, laba, dan data klien tidak dikirim. Alamat dan kunci tidak ikut file cadangan.
+- Ringkasan produk, vendor, dan kategori terlaris 30 hari dari pesanan toko.

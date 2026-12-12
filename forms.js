@@ -8,7 +8,7 @@
   /* ---------- JURNAL ---------- */
   F.journal = function (id, preset) {
     const editing = id ? Z.state.journal.find((x) => x.id === id) : null;
-    const j = Object.assign({ date: Z.todayISO(), name: '', phone: '', type: 'User Biasa', email: '', product: '', supplier: Z.state.settings.supplierDefault || '', days: 0, garansi: '', modal: '', price: '', paid: '', expiry: '', note: '', method: '', viaSaldo: false, resellerId: '' }, editing || {}, preset || {});
+    const j = Object.assign({ date: Z.todayISO(), name: '', phone: '', type: 'User Biasa', email: '', product: '', supplier: Z.state.settings.supplierDefault || '', days: 0, garansi: '', orderId: '', modal: '', price: '', paid: '', expiry: '', note: '', method: '', viaSaldo: false, resellerId: '' }, editing || {}, preset || {});
     const dirty = { gar: !!editing, modal: !!editing, price: !!editing, paid: !!editing, expiry: !!editing && !!j.expiry };
     const groups = Z.categoriesOfPricelist();
     const supp = Array.from(new Set(Z.state.journal.map((x) => x.supplier).concat(Z.state.settings.supplierDefault).filter(Boolean)));
@@ -79,7 +79,7 @@
         Z.$('#jf', sh).addEventListener('submit', (e) => {
           e.preventDefault();
           const prod = Z.productByName($('f-prod').value);
-          const vs = $('f-vs').checked, rec = { id: editing ? editing.id : Z.uid(), ts: editing ? editing.ts : Date.now(), method: $('f-method').value, viaSaldo: vs, date: $('f-date').value, name: Z.normName($('f-name').value), phone: $('f-phone').value.trim(), type: $('f-type').value, email: $('f-email').value.trim().toLowerCase(), product: $('f-prod').value, supplier: $('f-supp').value.trim(), days: prod ? prod.days : (editing ? editing.days : 0), modal: Z.num($('f-modal').value), price: Z.num($('f-price').value), paid: $('f-paid').value === '' ? 0 : Z.num($('f-paid').value), expiry: $('f-exp').value, garansi: $('f-gar').value === '' ? '' : Math.max(0, Math.round(Z.num($('f-gar').value))), note: $('f-note').value.trim() };
+          const vs = $('f-vs').checked, rec = { id: editing ? editing.id : Z.uid(), ts: editing ? editing.ts : Date.now(), method: $('f-method').value, viaSaldo: vs, date: $('f-date').value, name: Z.normName($('f-name').value), phone: $('f-phone').value.trim(), type: $('f-type').value, email: $('f-email').value.trim().toLowerCase(), product: $('f-prod').value, supplier: $('f-supp').value.trim(), days: prod ? prod.days : (editing ? editing.days : 0), orderId: j.orderId || '', modal: Z.num($('f-modal').value), price: Z.num($('f-price').value), paid: $('f-paid').value === '' ? 0 : Z.num($('f-paid').value), expiry: $('f-exp').value, garansi: $('f-gar').value === '' ? '' : Math.max(0, Math.round(Z.num($('f-gar').value))), note: $('f-note').value.trim() };
           if (!rec.name || !rec.product || !rec.date) { Z.toast('Nama, produk, dan tanggal wajib diisi', 'warn'); return; }
           if (!rec.expiry && rec.days) rec.expiry = Z.addDays(rec.date, rec.days);
           let rs = Z.findReseller(rec.name);
