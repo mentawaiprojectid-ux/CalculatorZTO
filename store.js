@@ -212,6 +212,12 @@
     return Object.assign({}, j, { expiry, sisa, status, garansi, garExpiry, garSisa, price, modal, paid, viaSaldo, donasi, kurang: viaSaldo ? 0 : Math.max(0, price - paid), laba: price - modal });
   };
   Z.journalRows = () => Z.state.journal.map(Z.jr);
+  // Arsip = akun berhenti/selesai. Uang, laba, dan saldonya TETAP dihitung; hanya disembunyikan dari daftar aktif.
+  Z.liveRows = () => Z.journalRows().filter((r) => !r.arsip);
+  Z.isHabis = (r) => r.sisa !== null && r.sisa <= 0 && (r.garSisa == null || r.garSisa <= 0);
+  Z.habisRows = () => Z.liveRows().filter(Z.isHabis).sort((a, b) => b.sisa - a.sisa);
+  Z.arsipkan = function (id, alasan) { const j = Z.state.journal.find((x) => x.id === id); if (!j || j.arsip) return false; j.arsip = true; j.arsipAt = Z.todayISO(); j.arsipAlasan = alasan || 'berhenti'; return true; };
+  Z.unarsip = function (id) { const j = Z.state.journal.find((x) => x.id === id); if (!j) return false; delete j.arsip; delete j.arsipAt; delete j.arsipAlasan; return true; };
   Z.normName = (s) => String(s || '').replace(/\s+/g, ' ').trim();
   const nameKey = (s) => Z.normName(s).toLowerCase();
   Z.nameKey = nameKey;
@@ -315,42 +321,34 @@
   Z.titipanVip = () => S(Z.state.resellers, (r) => Z.saldoOf(r));
   Z.overall = function () {
     const rows = Z.journalRows(), exps = Z.expRows(), a = Z.aggregate(() => true, rows, exps);
-    const st = { Aktif: 0, 'Segera Habis': 0, Expired: 0 }; rows.forEach((r) => { if (st[r.status] != null) st[r.status]++; });
+    const st = { Aktif: 0, 'Segera Habis': 0, Expired: 0 }; rows.forEach((r) => { if (!r.arsip && st[r.status] != null) st[r.status]++; });
     return Object.assign(a, { rows, exps, status: st, modalAwal: Z.num(Z.state.settings.modalAwal), saldo: Z.num(Z.state.settings.modalAwal) + a.masuk - a.keluar, titipan: Z.titipanVip() });
   };
   Z.monthsBack = (endKey, n) => { const out = []; for (let i = n - 1; i >= 0; i--) out.push(Z.addMonths(endKey, -i)); return out; };
   Z.byKey = (rows, keyFn, valFn) => { const m = new Map(); rows.forEach((r) => { const k = keyFn(r); if (k === '' || k == null) return; const o = m.get(k) || { key: k, n: 0, v: 0 }; o.n++; o.v += valFn ? valFn(r) : 1; m.set(k, o); }); return Array.from(m.values()); };
-  Z.needsReminder = () => Z.journalRows().filter((r) => r.sisa !== null && r.sisa <= (Z.num(Z.state.settings.warnDays) || 3) && r.sisa >= -30).sort((a, b) => a.sisa - b.sisa);
+  Z.needsReminder = () => Z.liveRows().filter((r) => r.sisa !== null && r.sisa <= (Z.num(Z.state.settings.warnDays) || 3) && r.sisa >= -30).sort((a, b) => a.sisa - b.sisa);
   Z.attention = () => ({
     lowSaldo: Z.state.resellers.filter(Z.isLowSaldo), evalDue: Z.state.resellers.filter(Z.pendingDowngrade),
-    claimsOpen: Z.state.claims.filter((c) => c.status === 'Diterima' || c.status === 'Diproses'), kurang: Z.journalRows().filter((r) => r.kurang > 0)
+    claimsOpen: Z.state.claims.filter((c) => c.status === 'Diterima' || c.status === 'Diproses'), kurang: Z.liveRows().filter((r) => r.kurang > 0)
   });
 
   /* =========================================================
    *  TUTUP BUKU: arsipkan lalu bersihkan data lama; saldo kas & saldo VIP TETAP
    * ========================================================= */
+  // Tutup Buku (non-destruktif): akun yang paket DAN garansinya sudah lewat dipindahkan ke Arsip.
+  // Pengeluaran, mutasi saldo, laba, dan saldo kas TIDAK diubah sedikit pun (dicek otomatis).
   Z.closeBooksPlan = function (monthKey) {
-    const rows = Z.journalRows(), exps = Z.expRows(), keepActive = [];
-    const rmJ = rows.filter((r) => { if (!r.date || Z.monthKey(r.date) > monthKey) return false; if ((r.sisa !== null && r.sisa > 0) || (r.garSisa != null && r.garSisa > 0)) { keepActive.push(r.id); return false; } return true; });
-    const rmE = exps.filter((e) => e.date && Z.monthKey(e.date) <= monthKey);
-    const rmL = Z.state.ledger.filter((e) => e.date && Z.monthKey(e.date) <= monthKey);
-    const delta = S(rmJ.filter((r) => !r.viaSaldo), (r) => r.paid) + S(rmL.filter((e) => e.type !== 'tarik'), (e) => Z.num(e.amount)) - S(rmL.filter((e) => e.type === 'tarik'), (e) => Z.num(e.amount)) - S(rmE, (e) => e.amount);
-    return { rmJ: rmJ.map((r) => r.id), rmE: rmE.map((e) => e.id), rmL: rmL.map((e) => e.id), keepActive: keepActive.length, delta, saldo: Z.overall().saldo, newModalAwal: Z.num(Z.state.settings.modalAwal) + delta };
+    const rows = Z.liveRows(), keepActive = [];
+    const rmJ = rows.filter((r) => { if (!r.date || Z.monthKey(r.date) > monthKey) return false; if (!Z.isHabis(r) || r.kurang > 0) { keepActive.push(r.id); return false; } return true; });
+    return { rmJ: rmJ.map((r) => r.id), rmE: [], rmL: [], keepActive: keepActive.length, delta: 0, saldo: Z.overall().saldo, laba: Z.overall().labaBersih, newModalAwal: Z.num(Z.state.settings.modalAwal) };
   };
   Z.closeBooks = function (monthKey) {
-    const p = Z.closeBooksPlan(monthKey), before = Z.overall().saldo, sb = {}; Z.state.resellers.forEach((r) => { sb[r.id] = Z.saldoOf(r); });
+    const p = Z.closeBooksPlan(monthKey), o0 = Z.overall(), before = o0.saldo, laba0 = o0.labaBersih, omzet0 = o0.omzet, sb = {}; Z.state.resellers.forEach((r) => { sb[r.id] = Z.saldoOf(r); });
     Z.snapshotNow(); const keep = JSON.stringify(Z.state);
-    // simpan hitungan transaksi bulanan reseller agar evaluasi target tetap akurat
-    Z.state.journal.filter((j) => p.rmJ.includes(j.id)).forEach((j) => {
-      const rs = Z.resellerById(j.resellerId); if (!rs) return; const m = Z.monthKey(j.date); rs.hist[m] = Z.num(rs.hist[m]) + 1;
-      if (j.viaSaldo) rs.saldoBase -= Z.num(j.price);
-    });
-    Z.state.ledger.filter((e) => p.rmL.includes(e.id)).forEach((e) => { const rs = Z.resellerById(e.resellerId); if (!rs) return; if (e.type === 'topup') rs.saldoBase += Z.num(e.amount); else if (e.type === 'tarik') rs.saldoBase -= Z.num(e.amount); });
-    Z.state.journal = Z.state.journal.filter((j) => !p.rmJ.includes(j.id)); Z.state.expenses = Z.state.expenses.filter((e) => !p.rmE.includes(e.id)); Z.state.ledger = Z.state.ledger.filter((e) => !p.rmL.includes(e.id));
-    Z.state.settings.modalAwal = p.newModalAwal; Z.state.settings.lastClosed = monthKey;
-    const after = Z.overall().saldo; let same = Math.round(after) === Math.round(before);
+    p.rmJ.forEach((id) => Z.arsipkan(id, 'selesai')); Z.state.settings.lastClosed = monthKey;
+    const o1 = Z.overall(); let same = Math.round(o1.saldo) === Math.round(before) && Math.round(o1.labaBersih) === Math.round(laba0) && Math.round(o1.omzet) === Math.round(omzet0);
     Z.state.resellers.forEach((r) => { if (Math.round(Z.saldoOf(r)) !== Math.round(sb[r.id])) same = false; });
-    if (!same) { Z.state = normalize(JSON.parse(keep)); Z.save(); throw new Error('Saldo tidak cocok setelah tutup buku — dibatalkan, data dikembalikan seperti semula.'); }
+    if (!same) { Z.state = normalize(JSON.parse(keep)); Z.save(); throw new Error('Saldo atau laba tidak cocok setelah tutup buku — dibatalkan, data dikembalikan seperti semula.'); }
     Z.save(); return p;
   };
 
@@ -429,7 +427,7 @@
   Z.buildICS = function () {
     const esc = (s) => String(s).replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n'), stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
     const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Zero To One//Pengingat Expired//ID', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Zero To One — Expired Akun'];
-    Z.journalRows().filter((r) => r.expiry && r.sisa !== null && r.sisa > -1).forEach((r) => {
+    Z.liveRows().filter((r) => r.expiry && r.sisa !== null && r.sisa > -1).forEach((r) => {
       const d = r.expiry.replace(/-/g, ''), nx = Z.addDays(r.expiry, 1).replace(/-/g, '');
       L.push('BEGIN:VEVENT', 'UID:' + r.id + '@zerotoone', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + nx,
         'SUMMARY:' + esc('Expired: ' + r.name + ' — ' + r.product), 'DESCRIPTION:' + esc('Tipe: ' + r.type + (r.phone ? '\nHP: ' + Z.phoneShow(r.phone) : '') + '\nBuka app Zero To One → Jurnal → klik nama untuk kirim pengingat.'),

@@ -41,3 +41,9 @@ Gunakan alamat Vercel yang SAMA dengan versi lama agar data lama otomatis terbac
 - Pengaturan → **Sambungan Toko**: isi alamat toko dan kunci sinkron (SYNC_KEY dari Vercel toko), lalu **Kirim produk ke toko** (ada pratinjau perubahan sebelum diterapkan), **Ambil pesanan toko**, dan catat pesanan selesai ke Jurnal dengan satu tombol.
 - Yang dikirim ke toko hanya nama, jenis, vendor, durasi, dan harga jual. Modal, saldo, laba, dan data klien tidak dikirim. Alamat dan kunci tidak ikut file cadangan.
 - Ringkasan produk, vendor, dan kategori terlaris 30 hari dari pesanan toko.
+
+## v3.5.0 — Arsip (akun habis tidak menghapus laba/saldo)
+- **Arsipkan, bukan hapus.** Akun yang sudah habis (paket dan garansi lewat) bisa dipindahkan ke **Arsip**: uang, laba, dan saldo TETAP dihitung, hanya hilang dari daftar aktif, pengingat, dan hitungan garansi. Filter **Arsip** di Jurnal menampilkannya; tombol Kembalikan tersedia.
+- **Pengingat "akun sudah habis"** di Dashboard: Perpanjang (akun lama otomatis diarsipkan setelah pembelian baru disimpan) atau Berhenti langganan.
+- **Tutup Buku non-destruktif:** memindahkan akun habis ke Arsip. Pengeluaran, mutasi saldo, laba, dan saldo tidak diubah (dicek otomatis, dibatalkan bila berbeda). Order tahunan, garansi aktif, dan yang masih kurang bayar tetap di daftar aktif.
+- Hapus (ikon tempat sampah) tetap permanen: uang dan laba pembelian itu ikut hilang. Gunakan Arsipkan untuk akun yang sudah habis.

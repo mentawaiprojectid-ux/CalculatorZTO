@@ -8,7 +8,7 @@
   /* ---------- JURNAL ---------- */
   F.journal = function (id, preset) {
     const editing = id ? Z.state.journal.find((x) => x.id === id) : null;
-    const j = Object.assign({ date: Z.todayISO(), name: '', phone: '', type: 'User Biasa', email: '', product: '', supplier: Z.state.settings.supplierDefault || '', days: 0, garansi: '', orderId: '', modal: '', price: '', paid: '', expiry: '', note: '', method: '', viaSaldo: false, resellerId: '' }, editing || {}, preset || {});
+    const j = Object.assign({ date: Z.todayISO(), name: '', phone: '', type: 'User Biasa', email: '', product: '', supplier: Z.state.settings.supplierDefault || '', days: 0, garansi: '', orderId: '', renewOf: '', modal: '', price: '', paid: '', expiry: '', note: '', method: '', viaSaldo: false, resellerId: '' }, editing || {}, preset || {});
     const dirty = { gar: !!editing, modal: !!editing, price: !!editing, paid: !!editing, expiry: !!editing && !!j.expiry };
     const groups = Z.categoriesOfPricelist();
     const supp = Array.from(new Set(Z.state.journal.map((x) => x.supplier).concat(Z.state.settings.supplierDefault).filter(Boolean)));
@@ -87,7 +87,7 @@
           if (vs) { if (!rs || rs.tier !== 'Reseller VIP') { Z.toast('Saldo VIP hanya untuk Reseller VIP', 'warn'); return; } if (rec.price > (sh._saldo || 0)) { Z.toast('Saldo VIP kurang (' + rp(sh._saldo || 0) + ') — order ditolak. Top up dulu.', 'warn'); return; } rec.paid = rec.price; }
           else if (rec.paid > rec.price && $('f-over').value === 'kembali') { rec.note = (rec.note ? rec.note + ' · ' : '') + 'Kelebihan ' + rp(rec.paid - rec.price) + ' dikembalikan'; rec.paid = rec.price; }
           Z.snapshotNow();
-          if (editing) { rec.remindedAt = editing.remindedAt; Z.state.journal[Z.state.journal.indexOf(editing)] = rec; } else Z.state.journal.push(rec);
+          if (editing) { rec.remindedAt = editing.remindedAt; if (editing.arsip) { rec.arsip = true; rec.arsipAt = editing.arsipAt; rec.arsipAlasan = editing.arsipAlasan; } Z.state.journal[Z.state.journal.indexOf(editing)] = rec; } else { Z.state.journal.push(rec); const old = j.renewOf && Z.state.journal.find((x) => x.id === j.renewOf); if (old && !old.arsip && Z.jr(old).kurang <= 0) Z.arsipkan(old.id, 'perpanjang'); }
           Z.state.started = true; Z.save(); Z.closeSheet(true); Z.toast(editing ? 'Pembelian diperbarui' : 'Pembelian ditambahkan'); Z.app.render();
         });
       }
@@ -96,7 +96,7 @@
   F.renew = function (id) { /* perpanjang */
     const j = Z.state.journal.find((x) => x.id === id); if (!j) return;
     const base = Z.jr(j).expiry && Z.diffDays(Z.jr(j).expiry, Z.todayISO()) > 0 ? Z.jr(j).expiry : Z.todayISO();
-    F.journal(null, { name: j.name, phone: j.phone, type: j.type, email: j.email, product: j.product, supplier: j.supplier, date: Z.todayISO(), expiry: '', paid: '', price: '', modal: '', note: 'Perpanjangan' });
+    F.journal(null, { name: j.name, phone: j.phone, type: j.type, email: j.email, product: j.product, supplier: j.supplier, date: Z.todayISO(), expiry: '', paid: '', price: '', modal: '', note: 'Perpanjangan', renewOf: id });
   };
 
   /* ---------- PRICELIST (harga otomatis) ---------- */

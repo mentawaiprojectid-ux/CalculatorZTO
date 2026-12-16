@@ -102,6 +102,7 @@
     a.evalDue.forEach((r) => items.push(['shield', '<b>' + esc(r.name) + '</b> 2 bulan tidak capai target — konfirmasi turun ke Biasa', 'reseller']));
     if (a.claimsOpen.length) items.push(['shield', '<b>' + a.claimsOpen.length + ' klaim garansi</b> belum selesai', 'claims']);
     if (a.kurang.length) items.push(['info', '<b>' + a.kurang.length + ' pembelian</b> kurang bayar (' + rp(a.kurang.reduce((s, r) => s + r.kurang, 0)) + ')', 'kurang']);
+    if (Z.habisRows().length) items.push(['clock', '<b>' + Z.habisRows().length + ' akun sudah habis.</b> Perpanjang atau berhenti langganan?', 'habis']);
     if (Z.sync && Z.sync.todo().length) items.push(['wallet', '<b>' + Z.sync.todo().length + ' pesanan toko</b> selesai belum dicatat di jurnal', 'shop']);
     if (bd >= 7) items.push(['save', bd === 99 ? '<b>Belum pernah backup.</b> Unduh cadangan data sekarang' : '<b>Backup terakhir ' + bd + ' hari lalu.</b> Unduh cadangan baru', 'backup']);
     if (td >= Z.addDays(lastDay, -2) || Z.num(td.slice(8)) <= 3) { const prevKey = Z.addMonths(Z.monthKey(td), Z.num(td.slice(8)) <= 3 ? -1 : 0); if (Z.state.settings.lastClosed < prevKey && Z.state.journal.length) items.push(['book', '<b>Akhir bulan:</b> Tutup Buku ' + Z.monthLabel(prevKey) + ' (arsip + bersihkan memori)', 'close']); }
@@ -121,14 +122,14 @@
     Z.$('#view').innerHTML = html;
   };
   V.beliList = function () {
-    const rows = Z.journalRows(); const q = Z.ui.jq.trim().toLowerCase(), f = Z.ui.jfilter, warnD = Z.num(Z.state.settings.warnDays) || 3;
+    const all = Z.journalRows(), rows = all.filter((r) => !r.arsip), arch = all.filter((r) => r.arsip); const q = Z.ui.jq.trim().toLowerCase(), f = Z.ui.jfilter, warnD = Z.num(Z.state.settings.warnDays) || 3;
     const isRemind = (r) => r.sisa !== null && r.sisa <= warnD && r.sisa >= -30;
-    const cnt = { all: rows.length, Aktif: 0, 'Segera Habis': 0, Expired: 0, remind: rows.filter(isRemind).length, kurang: rows.filter((r) => r.kurang > 0).length }; rows.forEach((r) => { if (cnt[r.status] != null) cnt[r.status]++; });
-    let list = rows.filter((r) => (f === 'all' || (f === 'remind' ? isRemind(r) : f === 'kurang' ? r.kurang > 0 : r.status === f)) && (!q || [r.name, r.phone, r.email, r.product, r.type, r.supplier].join(' ').toLowerCase().includes(q)));
+    const cnt = { arsip: arch.length, all: rows.length, Aktif: 0, 'Segera Habis': 0, Expired: 0, remind: rows.filter(isRemind).length, kurang: rows.filter((r) => r.kurang > 0).length }; rows.forEach((r) => { if (cnt[r.status] != null) cnt[r.status]++; });
+    let list = (f === 'arsip' ? arch : rows).filter((r) => (f === 'all' || f === 'arsip' || (f === 'remind' ? isRemind(r) : f === 'kurang' ? r.kurang > 0 : r.status === f)) && (!q || [r.name, r.phone, r.email, r.product, r.type, r.supplier].join(' ').toLowerCase().includes(q)));
     const s = f === 'remind' ? 'sisa' : Z.ui.jsort;
     list.sort(s === 'old' ? (a, b) => (a.date || '').localeCompare(b.date || '') : s === 'sisa' ? (a, b) => (a.sisa == null ? 9e9 : a.sisa) - (b.sisa == null ? 9e9 : b.sisa) : s === 'name' ? (a, b) => a.name.localeCompare(b.name) : (a, b) => (b.date || '').localeCompare(a.date || '') || (b.ts || 0) - (a.ts || 0));
     const no = (r) => Z.state.journal.findIndex((x) => x.id === r.id) + 1;
-    const chipsDef = [['all', 'Semua'], ['remind', 'Perlu diingatkan'], ['Aktif', 'Aktif'], ['Segera Habis', 'Segera Habis'], ['Expired', 'Expired']].concat(cnt.kurang ? [['kurang', 'Kurang bayar']] : []);
+    const chipsDef = [['all', 'Semua'], ['remind', 'Perlu diingatkan'], ['Aktif', 'Aktif'], ['Segera Habis', 'Segera Habis'], ['Expired', 'Expired']].concat(cnt.kurang ? [['kurang', 'Kurang bayar']] : []).concat(cnt.arsip ? [['arsip', 'Arsip']] : []);
     let html = '<div class="toolbar"><div class="searchbox">' + icon('search') + '<input class="inp" id="jq" type="search" placeholder="Cari nama, HP, email, produk…" value="' + esc(Z.ui.jq) + '" autocomplete="off"></div>' +
       '<select class="inp" id="jsort" style="width:auto;min-width:160px" aria-label="Urutkan">' + [['new', 'Terbaru'], ['old', 'Terlama'], ['sisa', 'Sisa hari (terdekat)'], ['name', 'Nama A–Z']].map(([v, l]) => '<option value="' + v + '"' + (Z.ui.jsort === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
       '<button class="btn pri" data-act="j-add">' + icon('plus') + 'Tambah Pembelian</button></div>' +
@@ -144,8 +145,8 @@
         '<div class="c-prod">' + esc(r.product) + '<small>' + esc(r.type) + (r.supplier ? ' · ' + esc(r.supplier) : '') + ' · ' + Z.dateMed(r.date) + '</small></div>' +
         '<div class="c-price"><b>' + rp(r.price) + '</b><small>' + (r.viaSaldo ? 'dipotong saldo VIP' : 'dibayar ' + rp(r.paid)) + (r.donasi ? ' · donasi ' + rp(r.donasi) : '') + '</small>' + (r.kurang ? '<small class="neg">kurang ' + rp(r.kurang) + '</small>' : '') + '<span class="tags">' + payTag(r) + '</span></div>' +
         '<div class="c-exp ' + (warn ? 'warn' : '') + '"><b>' + Z.dateMed(r.expiry) + '</b><small>' + (r.sisa == null ? '' : r.sisa < 0 ? Math.abs(r.sisa) + ' hari lalu' : r.sisa === 0 ? 'berakhir hari ini' : r.sisa + ' hari lagi') + rm + '</small>' + (r.garansi !== '' && r.garExpiry !== r.expiry ? '<small>' + (r.garansi === 0 ? 'Tanpa garansi' : 'Garansi s/d ' + Z.dateShort(r.garExpiry) + (r.garSisa > 0 ? ' (' + r.garSisa + ' hr)' : ' · selesai')) + '</small>' : '') + '</div>' +
-        '<div class="c-status">' + badge(r.status) + '</div>' +
-        '<div class="c-act row-actions"><button class="ibtn" data-act="claim-new" data-id="' + r.id + '" title="Klaim garansi" aria-label="Klaim garansi">' + icon('shield') + '</button><button class="ibtn" data-act="j-renew" data-id="' + r.id + '" title="Perpanjang" aria-label="Perpanjang">' + icon('repeat') + '</button><button class="ibtn" data-act="j-edit" data-id="' + r.id + '" title="Ubah" aria-label="Ubah">' + icon('edit') + '</button><button class="ibtn danger" data-act="j-del" data-id="' + r.id + '" title="Hapus" aria-label="Hapus">' + icon('trash') + '</button></div></div>';
+        '<div class="c-status">' + (r.arsip ? '<span class="badge expired">Arsip</span>' : badge(r.status)) + '</div>' +
+        '<div class="c-act row-actions"><button class="ibtn" data-act="claim-new" data-id="' + r.id + '" title="Klaim garansi" aria-label="Klaim garansi">' + icon('shield') + '</button><button class="ibtn" data-act="j-renew" data-id="' + r.id + '" title="Perpanjang" aria-label="Perpanjang">' + icon('repeat') + '</button>' + (r.arsip ? '<button class="ibtn" data-act="j-unarsip" data-id="' + r.id + '" title="Kembalikan ke daftar aktif" aria-label="Kembalikan">' + icon('upload') + '</button>' : Z.isHabis(r) ? '<button class="ibtn" data-act="j-arsip" data-id="' + r.id + '" title="Berhenti langganan (arsipkan)" aria-label="Arsipkan">' + icon('book') + '</button>' : '') + '<button class="ibtn" data-act="j-edit" data-id="' + r.id + '" title="Ubah" aria-label="Ubah">' + icon('edit') + '</button><button class="ibtn danger" data-act="j-del" data-id="' + r.id + '" title="Hapus" aria-label="Hapus">' + icon('trash') + '</button></div></div>';
     });
     return html + '</section>';
   };
